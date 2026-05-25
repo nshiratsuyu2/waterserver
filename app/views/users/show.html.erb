@@ -1,0 +1,45 @@
+<h1>User Profile</h1>
+<div class="profile-box" style="padding: 15px; border: 1px solid #ddd; border-radius: 8px; max-width: 500px; margin-bottom: 20px;">
+  <p><strong>Name:</strong> <%= @user.name.presence || "no name" %></p>
+  <p><strong>Email:</strong> <%= @user.email %></p>
+  <p><strong>Profile:</strong> <%= @user.profile.presence || "No bio added yet." %></p>
+
+  <% if current_user.id == @user.id %>
+    <%= link_to "Edit Profile", edit_user_registration_path, style: "color: blue; text-decoration: none;" %>
+  <% end %>
+</div>
+
+<h2>User's Tweets</h2>
+<div class="user-tweets">
+  <% if @user.tweets.any? %>
+    <% @user.tweets.each do |t| %>
+      <div class="tweet-item" style="border-bottom: 1px dashed #ccc; padding: 10px 0; margin-bottom: 10px;">
+        <p><strong><%= t.user&.name.presence || "no name" %></strong></p>
+        <p><%= t.content %></p> 
+      </div>
+    <% end %>
+  <% else %>
+    <p style="color: gray;">No tweets posted yet.</p>
+  <% end %>
+</div>
+
+<h2>Liked Tweets</h2>
+<div class="liked-tweets">
+  <% if @user.liked_tweets.any? %>
+    <% @user.liked_tweets.each do |t| %>
+      <div class="tweet-item" style="border-bottom: 1px dashed #ccc; padding: 10px 0; margin-bottom: 10px;">
+        <p><strong><%= t.user&.name.presence || "no name" %></strong></p>
+        <p><%= t.content %></p> 
+      </div>
+    <% end %>
+  <% else %>
+    <p style="color: gray;">No liked tweets yet.</p>
+  <% end %>
+</div>
+
+<hr>
+<%= link_to "Back to Timeline", tweets_path %>
+
+<% if @user.image.attached? %>
+     <%= image_tag  @user.image, size: '250x200'%>
+<% end %>

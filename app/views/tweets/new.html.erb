@@ -1,0 +1,106 @@
+<h1>Create New Tweet</h1>
+
+<div class="navigation-links" style="margin-bottom: 20px;">
+  <%= link_to "← Back to Tweets Feed", "/tweets", style: "text-decoration: none; color: #555; font-weight: bold;" %>
+</div>
+
+<hr>
+
+<%= form_for @tweet do |f| %>
+  <p>
+    <%= f.label :title, "Region" %><br>
+    <%= f.text_field :title, placeholder: "e.g. Tokyo" %>
+  </p>
+
+  <p>
+    <%= f.label :location, "Address (Google Map Location)" %><br>
+    <%= f.text_field :location, id: "autocomplete", autocomplete: "off", placeholder: "Search building, store, or address...", style: "width: 100%; max-width: 500px; padding: 6px;" %>
+  </p>
+
+  <p>
+    <%= f.label :content, "Content (Tweet Message)" %><br>
+    <%= f.text_area :content, rows: 4, placeholder: "What's happening?", style: "width: 100%; max-width: 500px; padding: 6px;" %>
+  </p>
+
+  <p>
+    <%= f.label :tag_ids, "Select Tags" %><br>
+    <div style="padding: 10px; border: 1px dashed #ccc; border-radius: 4px; max-width: 500px; background: #fafafa;">
+      <% Tag.all.each do |tag| %>
+        <label style="margin-right: 15px; cursor: pointer; display: inline-block;">
+          <%= check_box_tag 'tweet[tag_ids][]', tag.id, @tweet.tag_ids.include?(tag.id) %>
+          <%= tag.name %>
+        </label>
+      <% end %>
+    </div>
+  </p>
+
+  <p>
+    <%= f.label :image, "Upload Photo" %><br>
+    <%= f.file_field :image %>
+  </p>
+
+  <div style="margin-top: 25px;">
+    <%= f.submit "Create Tweet", style: "padding: 8px 16px; background: #1da1f2; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;" %>
+  </div>
+<% end %>
+
+<script>
+(function() {
+  function initAutocomplete() {
+    const input = document.getElementById('autocomplete');
+    if (!input) return;
+
+    input.removeEventListener('keydown', preventEnterSubmit);
+    input.addEventListener('keydown', preventEnterSubmit);
+
+    if (typeof google !== 'undefined' && google.maps && google.maps.places) {
+      // 💥 建物名や施設名（部屋番号情報などを含むスポット）を最優先でヒットさせる設定
+      const autocomplete = new google.maps.places.Autocomplete(input, {
+        types: ['establishment']
+      });
+      
+      autocomplete.setOptions({ autoSelect: false });
+
+      // クリック干渉対策
+      setTimeout(() => {
+        const container = document.querySelector('.pac-container');
+        if (container) {
+          container.addEventListener('mousedown', (e) => e.stopPropagation(), true);
+          container.addEventListener('touchstart', (e) => e.stopPropagation(), true);
+        }
+      }, 500);
+
+      // 住所候補を選択した瞬間に、すべての詳細住所を取得して自動セットする
+      autocomplete.addListener('place_changed', function() {
+        const place = autocomplete.getPlace();
+        if (!place.geometry) return;
+
+        // 建物名や詳細を含んだフル住所（または施設名）をそのまま入力欄に1発でセットします
+        input.value = place.formatted_address || place.name;
+      });
+    }
+  }
+
+  function preventEnterSubmit(e) {
+    if (e.key === 'Enter') e.preventDefault();
+  }
+
+  document.addEventListener("turbo:load", initAutocomplete);
+  document.addEventListener("DOMContentLoaded", initAutocomplete);
+  
+  if (typeof google !== 'undefined' && google.maps) {
+    initAutocomplete();
+  } else {
+    if (!document.getElementById('google-maps-script')) {
+      const script = document.createElement('script');
+      script.id = 'google-maps-script';
+      // 💥 以下の「YOUR_API_KEY」をご自身のAPIキーに書き換えてください
+      script.src = "https://maps.googleapis.com/maps/api/js?key=AIzaSyDm3lH7qa_gHbHzpNY625NkEHByGVP1ehI&libraries=places";
+      script.async = true;
+      script.defer = true;
+      script.onload = initAutocomplete;
+      document.head.appendChild(script);
+    }
+  }
+})();
+</script>

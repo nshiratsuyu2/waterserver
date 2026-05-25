@@ -1,0 +1,29 @@
+<h1>Edit Tweet</h1>
+
+<%= form_for @tweet do |f| %>
+  <!-- 1. Region (地域) -->
+  <p>
+    <%= f.label :title, "Region" %><br>
+    <%= f.text_field :title %>
+  </p>
+
+  <!-- 2. Address (住所) -->
+  <p>
+    <%= f.label :location, "Address" %><br>
+    <%= f.text_field :location %>
+  </p>
+
+  <!-- 3. Content (内容・元のbodyの代わり) -->
+  <p>
+    <%= f.label :content, "Content" %><br>
+    <%= f.text_field :content, :size => 140 %>
+  </p>
+
+  <!-- 4. Image (写真) -->
+  <p>
+    <%= f.label :image, "Image" %><br>
+    <%= f.file_field :image %>
+  </p>
+
+  <%= f.submit "Update Tweet" %>
+<% end %>

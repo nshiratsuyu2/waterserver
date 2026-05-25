@@ -1,0 +1,102 @@
+<h1>GeekTwitter - Dashboard</h1>
+
+<div class="navigation-links" style="margin-bottom: 15px;">
+  <%= link_to "← Back to Tweets Feed", "/tweets", style: "text-decoration: none; color: #555; font-weight: bold;" %>
+  <span style="margin: 0 10px; color: #ccc;">|</span>
+  <%= link_to "Create New Tweet", new_tweet_path, style: "font-weight: bold; color: #1da1f2; text-decoration: none;" %>
+</div>
+
+<hr>
+
+<!-- 💡 マップと投稿を一画面に収める左右2分割の魔法のコンテナ -->
+<div class="dashboard-container" style="display: flex; gap: 20px; height: 550px; align-items: stretch;">
+  
+  <!-- 左側：小さくスマートになったGoogleマップ -->
+  <div class="map-side" style="flex: 1.2; display: flex; flex-direction: column;">
+    <h3 style="margin-top: 0; color: #333;">📍 MAP EXPLORER</h3>
+    <div id='map' style="flex: 1; width: 100%; border-radius: 8px; border: 1px solid #ccc; box-shadow: 0 4px 8px rgba(0,0,0,0.05);"></div>
+  </div>
+
+  <!-- 右側：1画面に収まり、スクロールで過去の投稿がサクサク見れるタイムライン -->
+  <div class="posts-side" style="flex: 0.8; overflow-y: auto; padding-right: 10px; border-left: 1px solid #eee; padding-left: 15px;">
+    <h3 style="margin-top: 0; position: sticky; top: 0; background: #fff; padding-bottom: 10px; color: #333; z-index: 10; border-bottom: 2px solid #1da1f2;">📜 PAST POSTS</h3>
+    
+    <div class="tweets-scroll-list" style="display: flex; flex-direction: column; gap: 15px; margin-top: 10px;">
+      <% @tweets.each do |t| %>
+        <div class="tweet-box" style="padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff; font-size: 0.9em; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+          <p style="margin: 0 0 5px 0;"><strong>👤 <%= t.user&.name.presence || "no name" %></strong></p>
+          
+          <% if t.image.attached? %>
+            <div style="margin: 5px 0;">
+              <%= image_tag t.image, style: "width: 100%; height: 100px; object-fit: cover; border-radius: 4px;" %>
+            </div>
+          <% end %>
+
+          <p style="margin: 5px 0;"><strong>📍 Region:</strong> <%= t.title %></p>
+          <p style="margin: 5px 0; color: #666; font-size: 0.85em;"><strong>🏠 Address:</strong> <%= t.location %></p>
+          
+          <div style="margin-top: 8px;">
+            <%= link_to "VIEW DETAILS", tweet_path(t.id), style: "display: inline-block; padding: 4px 8px; background: #e1ecf4; color: #39739d; text-decoration: none; border-radius: 4px; font-size: 0.8em; font-weight: bold;" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+</div>
+
+<!-- マップ用JavaScript -->
+<script>
+let map;
+let bounds;
+
+function initMap(){
+  map = new google.maps.Map(document.getElementById('map'), {
+    center: {lat: 35.681236, lng: 139.767125},
+    zoom: 11
+  });
+
+  bounds = new google.maps.LatLngBounds();
+  const geocoder = new google.maps.Geocoder();
+
+  const tweets = <%== @tweets.map { |t| {
+    id: t.id,
+    name: t.user&.name.presence || "no name",
+    title: t.title,
+    location: t.location,
+    image_url: t.image.attached? ? url_for(t.image) : ""
+  }}.to_json %>;
+
+  tweets.forEach((tweet) => {
+    geocoder.geocode({ address: tweet.location }, function(results, status) {
+      if (status === 'OK') {
+        const position = results[0].geometry.location;
+        const marker = new google.maps.Marker({
+          position: position,
+          map: map,
+          title: tweet.name
+        });
+
+        let imageTag = tweet.image_url ? `<img src="${tweet.image_url}" style="width:100px; height:70px; object-fit:cover; margin-bottom:5px; border-radius:4px;"><br>` : '';
+        const contentString = `
+          <div style="padding:5px; font-size:12px;">
+            <strong>👤 ${tweet.name}</strong><br>
+            ${imageTag}
+            <strong>📍 Region:</strong> ${tweet.title}<br>
+            <a href="/tweets/${tweet.id}" style="color:#39739d; font-weight:bold; text-decoration:none; display:inline-block; margin-top:5px;">VIEW</a>
+          </div>
+        `;
+
+        const infowindow = new google.maps.InfoWindow({ content: contentString });
+        marker.addListener('click', () => infowindow.open(map, marker));
+
+        bounds.extend(position);
+        map.fitBounds(bounds);
+      }
+    });
+  });
+}
+</script>
+
+<!-- 💡 YOUR_API_KEY をご自身のキーに書き換えてください -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDm3lH7qa_gHbHzpNY625NkEHByGVP1ehI&callback=initMap" async defer></script>

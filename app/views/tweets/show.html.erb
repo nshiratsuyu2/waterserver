@@ -1,0 +1,48 @@
+<h1>Tweet Details</h1>
+
+<!-- ナビゲーションリンク -->
+<div style="margin-bottom: 20px;">
+  <%= link_to "← Back to Tweets Feed", root_path %>
+  <span style="margin: 0 10px; color: #ccc;">|</span>
+  <%= link_to "Edit This Tweet", edit_tweet_path(@tweet) %>
+</div>
+
+<hr>
+
+<!-- ツイートの詳細情報エリア -->
+<div class="tweet-detail-box" style="padding: 20px; border: 1px solid #ccc; border-radius: 8px; max-width: 600px; background: #fff;">
+  <p><strong>Poster Email:</strong> <%= @tweet.user&.email %></p>
+  <p><strong>Name:</strong> <%= @tweet.user&.name.presence || "no name" %></p>
+  
+  <% if @tweet.image.attached? %>
+    <div style="margin: 15px 0;">
+      <%= image_tag @tweet.image, style: "max-width: 100%; height: auto; border-radius: 4px;" %>
+    </div>
+  <% end %>
+
+  <p><strong>Region (Title):</strong> <%= @tweet.title %></p>
+  <p><strong>Address (Location):</strong> <%= @tweet.location %></p>
+  
+  <!-- ★ここが元の .body から .content に修正した重要な部分です -->
+  <p><strong>Content:</strong> <%= @tweet.content %></p>
+</div>
+
+<hr>
+
+<!-- コメントエリア（コントローラーにある@commentsと@commentを活用） -->
+<h3>Comments</h3>
+<div class="comments-list" style="margin-bottom: 20px;">
+  <% @comments.each do |c| %>
+    <div style="padding: 8px; border-bottom: 1px dashed #eee;">
+      <strong><%= c.user&.name.presence || "no name" %>:</strong> <%= c.content %>
+    </div>
+  <% end %>
+</div>
+
+<!-- コメント投稿フォーム -->
+<%= form_with(model: [@tweet, @comment], local: true) do |f| %>
+  <div style="margin-bottom: 10px;">
+    <%= f.text_area :content, rows: 2, placeholder: "Add a comment...", style: "width: 100%; max-width: 500px; padding: 8px;" %>
+  </div>
+  <%= f.submit "Post Comment" %>
+<% end %>

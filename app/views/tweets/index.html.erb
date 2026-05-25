@@ -1,0 +1,117 @@
+<h1>GeekTwitter</h1>
+
+<!-- Logout Button -->
+<%= button_to 'Log Out', destroy_user_session_path, method: :delete %> 
+<hr>
+
+<h3>Search Posts</h3>
+<%= form_tag(tweets_path, method: :get) do %>
+  <!-- Keyword Text Filter Input -->
+  <div style="margin-bottom: 10px;">
+    <%= text_field_tag :search, params[:search], placeholder: "Enter keyword..." %>
+  </div>
+
+  <!-- Multi-Tag Search Selection Filters -->
+  <div style="margin-bottom: 12px; padding: 8px; border: 1px dashed #ccc; border-radius: 4px;">
+    <p style="margin: 0 0 6px 0; font-size: 0.9em; color: #555;"><strong>Filter by Tags (Select Multiple):</strong></p>
+    <% Tag.all.each do |tag| %>
+      <label style="margin-right: 15px; cursor: pointer;">
+        <%= check_box_tag 'tag_ids[]', tag.id, params[:tag_ids]&.include?(tag.id.to_s) %>
+        <%= tag.name %>
+      </label>
+    <% end %>
+  </div>
+
+  <%= submit_tag "Search" %>
+<% end %>
+
+<hr>
+
+<!-- Navigation Link Controls -->
+<div class="navigation-links" style="margin-bottom: 20px;">
+  <!-- ★【復活】新しい投稿をするボタン -->
+  <%= link_to "Create New Tweet", new_tweet_path, style: "font-weight: bold; color: #1da1f2; text-decoration: none;" %>
+  
+  <!-- ★マップ専用ページ（パターンB）へ行くリンク -->
+  <span style="margin: 0 10px; color: #ccc;">|</span>
+  <%= link_to "View Google Map", maps_index_path, style: "font-weight: bold; color: #2ea44f; text-decoration: none;" %>
+  
+  <% if user_signed_in? %>
+    <span style="margin: 0 10px; color: #ccc;">|</span>
+    <%= link_to "My Page", user_path(current_user.id) %>
+  <% end %>
+</div>
+
+<h3>Tweets Feed</h3>
+<div class="tweets-container">
+  <% @tweets.each do |t| %>
+    <div class="tweet-box" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px;">
+      
+      <!-- User Profile Avatar Icon -->
+      <% if t.user&.image&.attached? %>
+        <div class="user-avatar" style="margin-bottom: 10px;">
+          <%= image_tag t.user.image, size: '250x200', style: "border-radius: 4px; object-fit: cover;" %>
+        </div>
+      <% end %>
+
+      <p><strong>Poster Email:</strong> <%= t.user&.email %></p>
+      
+      <!-- Clickable Profile Link with English Fallbacks -->
+      <p><strong>Name:</strong> 
+        <% if f = t.user.present? %>
+          <%= link_to (t.user.name.presence || "no name"), user_path(t.user.id) %>
+        <% else %>
+          no name (Deleted User)
+        <% end %>
+      </p>
+      
+      <!-- Tweet Attached Post Photo -->
+      <% if t.image.attached? %>
+        <div class="tweet-image" style="margin: 10px 0;">
+          <%= image_tag t.image, style: "max-width: 300px; height: auto; border-radius: 4px;" %>
+        </div>
+      <% end %>
+
+      <!-- Tweet Form Details -->
+      <p><strong>Region:</strong> <%= t.title %></p>
+      <p><strong>Address:</strong> <%= t.location %></p>
+      <p><strong>Content:</strong> <%= t.content %></p>
+      
+      <!-- Display Saved Post Tags -->
+      <div class="tweet-tags" style="margin: 10px 0;">
+        <% t.tags.each do |tag| %>
+          <span style="background-color: #e1ecf4; color: #39739d; padding: 3px 8px; border-radius: 3px; font-size: 0.85em; margin-right: 5px;">
+            🏷️ <%= tag.name %>
+          </span>
+        <% end %>
+      </div>
+
+      <!-- Like / Unlike Handling UI Section (Rails 8 Turbo Engine Compatible) -->
+      <div class="like-section" style="margin: 10px 0;">
+        <% if user_signed_in? %>
+          <% if current_user.already_liked?(t) %>
+            <%= link_to tweet_like_path(id: t.id, tweet_id: t.id), data: { turbo_method: :delete }, style: "text-decoration: none; color: red;" do %>
+              <span>❤️ Unlike </span><%= t.likes.count %>
+            <% end %>
+          <% else %>
+            <%= link_to tweet_likes_path(id: t.id, tweet_id: t.id), data: { turbo_method: :post }, style: "text-decoration: none; color: gray;" do %>
+              <span>🤍 Like </span><%= t.likes.count %>
+            <% end %>
+          <% end %>
+        <% else %>
+          <p style="color: gray;">Likes: <%= t.likes.count %></p>
+        <% end %>
+      </div>
+      
+      <!-- Thread Action Navigation Trigger -->
+      <div class="tweet-actions" style="margin-top: 10px;">
+        <%= link_to "View Details", tweet_path(t.id) %>  
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<hr>
+
+<!-- Kaminari Pagination Navigation Links Engine -->
+<%= paginate @tweets %>
